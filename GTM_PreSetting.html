@@ -1,0 +1,84 @@
+<script id="kktv_GTM_PreSetting_js">
+(function () {
+  var KKTVUtils = function KKTVUtils() {
+    /** init GPT if not exist */
+    this.checkGPT = function () {
+      if (!document.getElementById("gpt-sdk")) {
+        var js = document.createElement("script");
+        js.id = "gpt-sdk";
+        js.async = true;
+        js.src = "https://securepubads.g.doubleclick.net/tag/js/gpt.js";
+        document.head.appendChild(js);
+      }
+    };
+
+    /** remove previous Ads */
+    this.removePrevAds = function (adSelector) {      
+      if (!!adSelector) {
+        var adQueries = document.querySelectorAll(adSelector);
+        if (adQueries.length > 0) {
+          for (i = 0; i < adQueries.length; i++) {
+            adQueries[i].remove();
+          }
+        }
+      } else {
+        return;
+      }
+    };
+    
+    /** init Observer */
+    this.observer = null; // 用於存儲 observer
+    
+    this.addObserver = function() {
+    var targetNode = document.querySelector('#__next');
+      if (targetNode) {
+        // 建立 MutationObserver 監聽 DOM 變化
+        this.observer = new MutationObserver(function(mutationsList) {
+          //mutationsList.forEach(function(mutation) {
+            console.log('DOM 變更偵測到');
+            if (window.dataLayer) {
+              window.dataLayer.push({ event: 'onStartAdContainer' });
+              console.log('[KKTV] event push onStartAdContainer');
+            }
+          
+            // 偵測到變更後，立即停止 observer
+            this.observer.disconnect();
+            console.log('已停止監聽 #__next first');
+          //});
+        }.bind(this));
+
+        // 設定監聽選項
+        var config = {
+          childList: true,      // 監聽子節點的變化（新增、刪除）
+          subtree: true,
+        };
+
+        // 啟動監聽
+        this.observer.observe(targetNode, config);
+
+        console.log('開始監聽 #__next');
+      } else {
+        console.log('#__next 不存在');
+      }
+    }
+    
+    /** 停止 Observer */
+    this.removeObserver = function() {
+      if (this.observer) {
+        this.observer.disconnect();
+        console.log('已停止監聽 #__next');
+      } else {
+        console.log('尚未啟動 Observer');
+      }
+    };    
+    
+    
+    /** init adsBlock (current page Ads infomation) */
+    this.adsBlock = [];
+    
+    /** init GPTListener (current page Ads Listener) */
+    this.GPTListener = [];
+  };
+  window.gtmUtils = new KKTVUtils();
+})();
+</script>

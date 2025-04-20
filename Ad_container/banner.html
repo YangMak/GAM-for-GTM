@@ -1,0 +1,82 @@
+<script id="kktv_GAM_PreRemove_All_Banner_300_250_js">
+    ;'use strict';
+      
+    ;(function (w) {
+    ///////////////////////////////////////////////////////////////////////////////////////  
+      var adInfo = {
+        note: '[All] banner 300*250 廣告',
+        defslot: '/21707051517/TEST-kktv-all-display',
+        size: [300, 250],
+        mapping: '', // [[[980, 0],[970, 250]],[[480, 0],[336, 280]], [[0,0], [300, 250]]]
+        gamid: 'div-gpt-ad-1741602692292-0', 
+        dom: 'main',
+        place: 'after',
+        outercss: 'display: none; justify-content: center;' // CSS （自訂）
+      };
+    /////////////////////////////////////////////////////////////////////////////////////// 
+      
+      // 廣告最外層的命名
+      var timestamp = new Date().getTime();
+      adInfo.gamid = 'div-gpt-ad-' + timestamp + '01';
+      var AdOuterString = 'kktv_slot_outer_' + adInfo.gamid;
+      
+    
+      var kktv_ad_banner_setting = function(adInfo) {
+        var target_dom = document.querySelector(adInfo.dom);
+        
+        // banner outer div
+        var outerEl = document.createElement('DIV');
+          outerEl.id = AdOuterString;
+          outerEl.className = AdOuterString;
+        
+          if (!!adInfo.outercss) {
+            outerEl.style = adInfo.outercss;
+          }
+        
+        // banner gpt div
+        var gptEl = document.createElement('DIV');
+          gptEl.id = adInfo.gamid;
+        
+        outerEl.append(gptEl);
+       
+        // ad insert dom
+        if(!!target_dom) {
+          w.KKTV_GTM_AD.insertAdDom(target_dom, adInfo.place, outerEl);
+          console.log('[KKTV][insert] banner insert');
+        }else {
+          console.log('[KKTV][AdError]: ' + adInfo.note + ' -> target [<' + adInfo.dom + '>] not found');
+        }
+      }
+      
+      if (!!document.querySelector('#' + AdOuterString)) {
+        w.gtmUtils.removePrevAds('#' + AdOuterString);
+        console.log('remove banner dom');
+      }
+      
+      kktv_ad_banner_setting(adInfo);
+      
+      w.KKTV_GTM_AD.addSlot(adInfo);
+      
+    })(window);
+    
+    </script>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    

@@ -1,0 +1,98 @@
+<script id="kktv_GAM_PreRemove_Mobile_Anchor_320_50_js">
+    ;'use strict';
+      
+    ;(function (w) {
+    ///////////////////////////////////////////////////////////////////////////////////////   
+      var adInfo = {
+        note: '[All] Anchor 320*50 廣告',
+        defslot: '/21707051517/TEST-kktv-all-mb-anchor',
+       //defslot: '/21707051517/kktv_all_mb_anchor',
+        size: [[320, 50], [1, 1], [320, 100]],
+        mapping: '', // [[[980, 0],[320, 50]],[[480, 0],[320, 100]], [[0,0], [1, 1]]] 
+        gamid: 'div-gpt-ad-1741602617531-0', 
+        dom: 'body',
+        place: 'append',
+        stycss: '' // CSS （自訂）
+      };
+    /////////////////////////////////////////////////////////////////////////////////////// 
+      
+      // 廣告最外層的命名 
+      var AdOuterString = 'kktv_slot_outer_' + adInfo.gamid;
+      
+      
+      var kktv_ad_anchor_setting = function(adInfo) {
+        var target_dom = document.querySelector(adInfo.dom);
+        
+        // anchor outer div
+        var outerEl = document.createElement('DIV');
+          outerEl.id = AdOuterString;
+          outerEl.className = AdOuterString + ' kktv_author';
+        
+        // anchor slot div
+        var slotEl = document.createElement('DIV');
+          slotEl.className = 'kktv_author_slot';
+          outerEl.append(slotEl);
+        
+        // anchor closeButton
+        var closeBtnEl = document.createElement('DIV');
+          closeBtnEl.className = 'kktv_author_close';
+          slotEl.append(closeBtnEl);
+        
+          var imgEl = document.createElement('IMG');
+            imgEl.src = 'https://sslcode.adgeek.com.tw/public/images/popad_close_button.png';
+            closeBtnEl.append(imgEl);
+          
+          // close btn onclick event
+          closeBtnEl.onclick = function() {
+            outerEl.style.display = 'none';
+          }  
+        
+        // anchor gpt div
+        var gptEl = document.createElement('DIV');
+          gptEl.id = adInfo.gamid;
+          slotEl.append(gptEl);
+        
+        // ad insert dom
+        if(!!target_dom) {
+          w.KKTV_GTM_AD.insertAdDom(target_dom, adInfo.place, outerEl);
+        }else {
+          console.log('[KKTV][AdError]: ' + adInfo.note + ' -> target [<' + adInfo.dom + '>] not found');
+        }
+      };
+      
+      if (!!document.querySelector('#' + AdOuterString)) {
+        w.gtmUtils.removePrevAds('#' + AdOuterString);
+      }
+      
+      kktv_ad_anchor_setting(adInfo);
+    
+      w.KKTV_GTM_AD.addSlot(adInfo);
+      
+    })(window);
+    </script>
+    
+    <style id="kktv_GAM_PreRemove_Mobile_Anchor_320_50_css">
+      .kktv_author {
+        position: fixed;
+        display: none;
+        bottom: 0;
+        width: 100%;
+        justify-content: space-around;
+        z-index: 999;
+      }
+      
+      .kktv_author_slot {
+        position: relative;
+      }
+      
+      .kktv_author_close {
+        position: absolute;
+        top: -17px;
+        left: -20px;
+      }
+      
+      .kktv_author_close, .kktv_author_close img {
+        width: 50px;
+        height: 50px;
+      }
+    </style>

@@ -1,0 +1,101 @@
+<script id="kktv_GAM_BASE_js">
+    ;'use strict'; 
+    window.gtmUtils.checkGPT();
+    window.googletag = window.googletag || {cmd: []};
+    
+    var GAM = function(options) {
+      
+      var init = function (options) {
+        this.doc = options.doc;
+      }
+      
+      // [定義 insertAdDom 方法]
+      this.insertAdDom = function(target, pos, container) {
+        var methodPos = {
+          append: function(target, pos, container) { target.appendChild(container); },
+          prepend: function(target, pos, container) { target.prepend(container); },
+          after: function(target, pos, container) { target.after(container); },
+          before: function(target, pos, container) { target.before(container); }      
+        };
+        
+        (methodPos[pos] || methodPos.append)(target, pos, container);
+      }
+      
+      
+      // [定義 addSlot 方法]
+      this.addSlot = function(adInfo) {       
+        
+        googletag.cmd.push(function() {
+          var slot = googletag.defineSlot(adInfo.defslot, adInfo.size, adInfo.gamid).addService(googletag.pubads());
+          if (typeof adInfo.mapping === 'object') {  // 如果有使用 mapping 功能
+            var gtSizeMapping = googletag.sizeMapping();
+  
+            adInfo.mapping.forEach(function (mapping, index) {
+              gtSizeMapping.addSize(mapping[0], mapping[1]);
+            });
+  
+            slot.defineSizeMapping(gtSizeMapping.build());  
+          } 
+  
+        });
+        
+        window.gtmUtils.adsBlock.push(adInfo);
+      }
+      
+      // [定義 display 方法]
+      this.display = function() {
+        
+        googletag.cmd.push(function() {
+          googletag.pubads().enableSingleRequest();
+          googletag.pubads().collapseEmptyDivs();
+          googletag.enableServices();
+        });
+        
+        //display
+        window.gtmUtils.adsBlock.forEach(function (currentAd, index){
+          googletag.cmd.push(function() {
+            googletag.display(currentAd.gamid);
+          });  
+        });
+        
+        googletag.cmd.push(function() {
+          var onSlotRenderEndedListener = function(event) {          
+            var adUnit = event.slot.getAdUnitPath();
+            var slotId = event.slot.getSlotElementId();
+            var slotDiv = document.querySelectorAll('.kktv_slot_outer_' + slotId);
+            console.log(event.slot);
+            console.log(event.size);
+            console.log(adUnit);
+            console.log(event.slot.getSlotId().getId());
+          
+            if (event.isEmpty || (event.size[0] == 1 && event.size[1] == 1)) {
+              //googletag.pubads().refresh([event.slot]);
+              slotDiv.forEach(function(ad) {
+                ad.style.display = 'none';
+                console.log('[KKTV][AdNone] GAM_BASE| Ad Display None: \nAdUnitPath: ' + adUnit + " -> SlotId: " + slotId);
+              });
+            }else {
+              slotDiv.forEach(function(ad) {
+                ad.style.display = 'flex';
+                //console.log('[KKTV][AdDisplay] GAM_BASE|event is empty: \nAdUnitPath: ' + adUnit + " -> SlotId: " + slotId);
+              });            
+            }     
+          }
+          
+          var SREListener = googletag.pubads().addEventListener('slotRenderEnded', onSlotRenderEndedListener);
+            window.gtmUtils.GPTListener.push(onSlotRenderEndedListener);
+        }); 
+      }
+    
+    init.call(this, options);
+    
+      if (window.dataLayer) {
+        window.dataLayer.push({ event: 'onStartAdContainer' });
+        console.log('[KKTV] event push onStartAdContainer');
+      }
+    }
+  
+    window.KKTV_GTM_AD = new GAM({
+        doc: window.document,
+    });
+  </script>

@@ -1,0 +1,33 @@
+<script id="kktv_GAM_PreRemove_Middleware_js">
+    /** gpt 操作 
+      1. 從 GPT 中移除 defineSlot 的所有定義
+      2. 移除清除 GAM_BASE 裡 this.dispay 中的 slotRenderEnded listen event
+    */
+    googletag.cmd.push(function() {
+      googletag.destroySlots();
+      console.log('Middleware destroySlots');
+      
+      window.gtmUtils.GPTListener = window.gtmUtils.GPTListener.filter(function(listener) {
+        googletag.pubads().removeEventListener('slotRenderEnded', listener);
+        return false; // 過濾掉所有 listener，清空陣列
+      });
+    });
+    
+    /** 移除dom裡相關的廣告元素 */
+    var reSelectors = [
+      '[id*="kktv_GAM_PreRemove"]','[id*="kktv_slot_outer_"]',
+      '#TenMax_fix_bottom'
+    ];
+    
+    var removeEl = document.querySelectorAll(reSelectors.join(", "));
+    removeEl.forEach(function (el, index){
+      el.remove();
+    });
+    
+    /** 將 gtmUtils.adsBlock 變數 init */
+    window.gtmUtils.adsBlock.length = 0;
+    
+    /** 重新啟動 Observer 監聽 dom 的變化 */
+    window.gtmUtils.addObserver();
+    console.log('addObserver in Middleware');
+  </script>
