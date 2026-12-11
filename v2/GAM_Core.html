@@ -1,0 +1,255 @@
+<script id="kktv_gam_core">
+/**
+ * KKTV GAM 核心（取代 GTM_PreSetting、GAM_BASE、GAM_Middleware、GAM_Display）
+ * GTM 觸發條件：DOM Ready（或 All Pages），整個瀏覽期間只會初始化一次。
+ *
+ * 流程：
+ *   進入頁面／換頁 → 清掉自己的舊版位 → 每個版位等自己的 dom 目標「換新」→ 插入 → define → display
+ * 換頁的判斷：
+ *   只比對 location.pathname + location.search，只有 #錨點 變動或網址沒變時一律忽略。
+ * 目標「換新」的判斷（換頁時）：
+ *   querySelector(dom) 找到的元素和換頁前不同，或是同一個元素但裡面的內容被換掉。
+ *   timeout 內等不到就跳過該版位（例如這種頁面沒有這個目標）。
+ */
+(function (w, d) {
+  'use strict';
+  if (w.KKTV_GAM && w.KKTV_GAM.__core) return;
+
+  var CFG = { timeout: 5000, debug: true };
+  var MARK = 'kktv_gam_slot';
+  var queued = Array.isArray(w.KKTV_GAM) ? w.KKTV_GAM : [];
+  var configs = [];   // 所有版位設定（整個瀏覽期間保留）
+  var fresh = [];     // 剛註冊、還沒跑過的版位設定
+  var live = [];      // 目前頁面上的版位 { cfg, gamid, outer, slot }
+  var waiting = [];   // 等待中的流程（換頁時全部取消）
+  var pageKey = keyOf(), servicesOn = false, uid = 0, flushTimer = null;
+
+  function keyOf() { return location.pathname + location.search; }
+  function now() { return Date.now(); }
+  function log(msg) {
+    if (typeof w.__gamDebug === 'function') w.__gamDebug(msg);
+    if (CFG.debug && w.console) console.log('[KKTV_GAM] ' + msg);
+  }
+
+  /* ---------- GPT ---------- */
+  w.googletag = w.googletag || { cmd: [] };
+  if (!d.getElementById('gpt-sdk')) {
+    var js = d.createElement('script');
+    js.id = 'gpt-sdk'; js.async = true;
+    js.src = 'https://securepubads.g.doubleclick.net/tag/js/gpt.js';
+    d.head.appendChild(js);
+  }
+
+  /* ---------- 共用樣式（只注入一次）---------- */
+  var style = d.createElement('style');
+  style.id = 'kktv_gam_css';
+  style.textContent = [
+    '.kktv_gam_slot{display:none}',
+    '.kktv_gam_slot.is-filled{display:flex}',
+    '.kktv_gam_banner{justify-content:center}',
+    '.kktv_gam_anchor{position:fixed;left:0;bottom:0;width:100%;justify-content:space-around;z-index:999}',
+    '.kktv_gam_anchor_slot,.kktv_gam_popup_slot{position:relative}',
+    '.kktv_gam_popup{position:fixed;top:0;left:0;width:100%;height:100%;justify-content:space-around;z-index:9999}',
+    '.kktv_gam_popup_overlay{position:fixed;inset:0;background:rgba(0,0,0,.8)}',
+    '.kktv_gam_popup_slot{position:absolute;top:15%}',
+    '.kktv_gam_close{position:absolute;width:32px;height:32px;border-radius:50%;background:#111;color:#fff;',
+    'font:700 20px/32px sans-serif;text-align:center;cursor:pointer;z-index:1}',
+    '.kktv_gam_anchor .kktv_gam_close{top:-36px;left:0}',
+    '.kktv_gam_popup .kktv_gam_close{top:-40px;right:0}'
+  ].join('');
+  d.head.appendChild(style);
+
+  /* ---------- 版位外框（依 type 產生）---------- */
+  function el(tag, cls) { var e = d.createElement(tag); if (cls) e.className = cls; return e; }
+  function closeBtn(onClose) {
+    var b = el('div', 'kktv_gam_close');
+    b.setAttribute('role', 'button'); b.setAttribute('aria-label', '關閉廣告');
+    b.textContent = '×'; b.onclick = onClose;
+    return b;
+  }
+  var builders = {
+    banner: function (cfg, gptEl) {
+      var o = el('div', MARK + ' kktv_gam_banner');
+      if (cfg.outercss) o.style.cssText += ';' + cfg.outercss;
+      o.appendChild(gptEl);
+      return o;
+    },
+    anchor: function (cfg, gptEl) {
+      var o = el('div', MARK + ' kktv_gam_anchor'), s = el('div', 'kktv_gam_anchor_slot');
+      s.appendChild(closeBtn(function () { o.style.display = 'none'; }));
+      s.appendChild(gptEl); o.appendChild(s);
+      return o;
+    },
+    popup: function (cfg, gptEl) {
+      var o = el('div', MARK + ' kktv_gam_popup'), ov = el('div', 'kktv_gam_popup_overlay'), s = el('div', 'kktv_gam_popup_slot');
+      var close = function () { o.style.display = 'none'; };
+      ov.onclick = close;
+      s.appendChild(closeBtn(close)); s.appendChild(gptEl);
+      o.appendChild(ov); o.appendChild(s);
+      return o;
+    }
+  };
+
+  function insertAdDom(target, place, node) {
+    if (place === 'prepend') target.prepend(node);
+    else if (place === 'after') target.after(node);
+    else if (place === 'before') target.before(node);
+    else target.appendChild(node);
+  }
+
+  /* ---------- 清除自己的版位（不動網站或其他廠商的版位）---------- */
+  function cleanup() {
+    var old = live; live = [];
+    old.forEach(function (x) { if (x.outer.parentNode) x.outer.parentNode.removeChild(x.outer); });
+    if (old.length) {
+      googletag.cmd.push(function () {
+        var slots = old.map(function (x) { return x.slot; }).filter(Boolean);
+        if (slots.length) googletag.destroySlots(slots);
+      });
+    }
+  }
+
+  function enableServicesOnce() {
+    if (servicesOn) return;
+    servicesOn = true;
+    var pubads = googletag.pubads();
+    pubads.enableSingleRequest();
+    pubads.collapseEmptyDivs();
+    pubads.addEventListener('slotRenderEnded', function (e) {
+      var gptEl = d.getElementById(e.slot.getSlotElementId());
+      var outer = gptEl && gptEl.closest('.' + MARK);
+      if (!outer) return;
+      var empty = e.isEmpty || (e.size && e.size[0] === 1 && e.size[1] === 1);
+      outer.classList.toggle('is-filled', !empty);
+      if (empty) log('沒有廣告，隱藏：' + outer.getAttribute('data-kktv-gam'));
+    });
+    googletag.enableServices();
+  }
+
+  /* ---------- 插入、define、display 一批準備好的版位 ---------- */
+  function place(batch, t0) {
+    var items = batch.map(function (b) {
+      var gamid = 'kktv-gam-' + (++uid);
+      var gptEl = d.createElement('div'); gptEl.id = gamid;
+      var outer = (builders[b.cfg.type] || builders.banner)(b.cfg, gptEl);
+      outer.setAttribute('data-kktv-gam', b.cfg.note || b.cfg.defslot);
+      insertAdDom(b.target, b.cfg.place, outer);
+      var item = { cfg: b.cfg, gamid: gamid, outer: outer, slot: null };
+      live.push(item);
+      log('插入：' + (b.cfg.note || b.cfg.defslot) + '（' + b.cfg.dom + ' ' + (b.cfg.place || 'append') + '，等了 ' + (now() - t0) + 'ms）');
+      return item;
+    });
+    googletag.cmd.push(function () {
+      items.forEach(function (item) {
+        if (!item.outer.isConnected) return; // 等 GPT 載入期間已被清掉
+        var slot = googletag.defineSlot(item.cfg.defslot, item.cfg.size, item.gamid);
+        if (!slot) { log('defineSlot 失敗：' + item.gamid); return; }
+        slot.addService(googletag.pubads());
+        if (Array.isArray(item.cfg.mapping) && item.cfg.mapping.length) {
+          var sm = googletag.sizeMapping();
+          item.cfg.mapping.forEach(function (m) { sm.addSize(m[0], m[1]); });
+          slot.defineSizeMapping(sm.build());
+        }
+        item.slot = slot;
+      });
+      enableServicesOnce();
+      items.forEach(function (item) { if (item.slot) googletag.display(item.gamid); });
+    });
+  }
+
+  /* ---------- 判斷不是自己造成的 DOM 變動 ---------- */
+  function isOurs(node) {
+    var e = node && (node.nodeType === 1 ? node : node.parentNode);
+    return !!(e && e.closest && e.closest('.' + MARK));
+  }
+  function notOurs(r) {
+    if (isOurs(r.target)) return false;
+    var nodes = [].slice.call(r.addedNodes).concat([].slice.call(r.removedNodes));
+    if (!nodes.length) return true;
+    return nodes.some(function (n) { return !(n.nodeType === 1 && n.classList.contains(MARK)); });
+  }
+
+  /* ---------- 等待每個版位的目標準備好 ---------- */
+  function run(list, isNav) {
+    if (!list.length) return;
+    var t0 = now();
+    var waits = list.map(function (cfg) {
+      return { cfg: cfg, prev: isNav ? d.querySelector(cfg.dom) : null, changed: false, done: false };
+    });
+    var observers = [];
+    waits.forEach(function (wt) {
+      // 換頁前就有的目標：監看它的內容是否被換掉（框架沿用同一個元素時）
+      if (wt.prev && wt.prev !== d.body && wt.prev !== d.documentElement) {
+        var o = new MutationObserver(function (recs) {
+          if (recs.some(notOurs)) { wt.changed = true; check(); }
+        });
+        o.observe(wt.prev, { childList: true, subtree: true, characterData: true });
+        observers.push(o);
+      }
+    });
+    function readyEl(wt) {
+      var target = d.querySelector(wt.cfg.dom);
+      if (!target) return null;
+      if (!isNav || !wt.prev) return target;                        // 第一次進入，或換頁前沒有這個目標
+      if (target === d.body || target === d.documentElement) return target; // body 類目標不會換新，直接放
+      if (target !== wt.prev) return target;                        // 新的元素
+      return wt.changed ? target : null;                            // 同一個元素但內容換了
+    }
+    function check() {
+      if (handle.stopped) return;
+      var batch = [];
+      waits.forEach(function (wt) {
+        if (wt.done) return;
+        var t = readyEl(wt);
+        if (t) { wt.done = true; batch.push({ cfg: wt.cfg, target: t }); }
+      });
+      if (batch.length) place(batch, t0);
+      if (waits.every(function (wt) { return wt.done; })) stop();
+    }
+    function stop() {
+      handle.stopped = true;
+      docObserver.disconnect();
+      observers.forEach(function (o) { o.disconnect(); });
+      clearTimeout(timer);
+      waiting = waiting.filter(function (h) { return h !== handle; });
+    }
+    var handle = { stopped: false, stop: stop };
+    var docObserver = new MutationObserver(check);
+    docObserver.observe(d.documentElement, { childList: true, subtree: true });
+    var timer = setTimeout(function () {
+      waits.forEach(function (wt) {
+        if (!wt.done) { wt.done = true; log('逾時跳過：' + (wt.cfg.note || wt.cfg.defslot) + '（' + CFG.timeout + 'ms 內沒有新的 ' + wt.cfg.dom + '）'); }
+      });
+      stop();
+    }, CFG.timeout);
+    waiting.push(handle);
+    check();
+  }
+
+  /* ---------- 對外介面 ---------- */
+  function register(cfg) {
+    if (!cfg || !cfg.defslot || !cfg.dom || !cfg.size) { log('版位設定不完整，略過'); return; }
+    configs.push(cfg); fresh.push(cfg);
+    if (!flushTimer) flushTimer = setTimeout(function () { // 同一批註冊的版位一起處理
+      flushTimer = null;
+      run(fresh.splice(0), false);
+    }, 0);
+  }
+
+  function onUrlChange() {
+    var k = keyOf();
+    if (k === pageKey) { log('網址路徑沒變（只有 #錨點 或狀態變動），忽略'); return; }
+    log('換頁：' + pageKey + ' → ' + k);
+    pageKey = k;
+    waiting.slice().forEach(function (h) { h.stop(); });  // 取消上一次還在等的流程
+    if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+    fresh.length = 0;
+    cleanup();
+    run(configs.slice(), true);
+  }
+
+  w.KKTV_GAM = { __core: true, push: register, onUrlChange: onUrlChange, config: CFG };
+  queued.forEach(register); // 核心載入前就先貼上的版位
+  log('核心已啟動，網址 ' + pageKey);
+})(window, document);
+</script>
