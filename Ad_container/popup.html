@@ -1,84 +1,70 @@
 <script id="kktv_GAM_PreRemove_Mobile_popup_320_480_js">
-    ;'use strict';
-      
-    ;(function (w) {
-    ///////////////////////////////////////////////////////////////////////////////////////   
+    /** GTM 觸發條件：onStartAdContainer */
+    (function (w) {
+      'use strict';
+    ///////////////////////////////////////////////////////////////////////////////////////
       var adInfo = {
         note: '[All] popup 320*480 廣告',
         defslot: '/21707051517/TEST-kktv-all-mb-popup',
         size: [[1, 1], [300, 250], [320, 480]],
         mapping: '', // [[[980, 0],[970, 250]],[[480, 0],[336, 280]], [[0,0], [300, 250]]]
-        gamid: 'div-gpt-ad-1741259795259-0', 
+        gamid: 'div-gpt-ad-1741259795259-0',
         dom: 'body',
         place: 'append',
         stycss: '' // CSS （自訂）
       };
-    /////////////////////////////////////////////////////////////////////////////////////// 
-      
-      // 廣告最外層的命名 
-      var AdOuterString = 'kktv_slot_outer_' + adInfo.gamid;  
-    
-      
-      var kktv_ad_popup_setting = function(adInfo) {
-        var target_dom = document.querySelector(adInfo.dom);
-        
-        // popup outer div
-        var outerEl = document.createElement('DIV');
-          outerEl.id = AdOuterString;
-          outerEl.className = AdOuterString + ' kktv_popup';
-        
-        // popup overlay div
-        var overlayEl = document.createElement('DIV');
-          overlayEl.className = 'kktv_popup_overlay';
-          outerEl.append(overlayEl);  
-        
-          overlayEl.onclick = closeAction;
-        
-        // popup slot div
-        var slotEl = document.createElement('DIV');
-          slotEl.className = 'kktv_popup_slot';
-          outerEl.append(slotEl);
-        
-        // popup closeButton
-        var closeBtnEl = document.createElement('DIV');
-          closeBtnEl.className = 'kktv_popup_close';
-          slotEl.append(closeBtnEl);
-        
-          var imgEl = document.createElement('IMG');
-            imgEl.src = 'https://sslcode.adgeek.com.tw/public/images/popup_close_button_large.png';
-            closeBtnEl.append(imgEl);
-          
-          closeBtnEl.onclick = closeAction;
-        
-        // anchor gpt div
-        var gptEl = document.createElement('DIV');
-          gptEl.id = adInfo.gamid;
-          slotEl.append(gptEl);
-        
-        // define function
-        function closeAction() {
-          outerEl.style.display = 'none';
-        }
-        
-        // ad insert dom
-        if(!!target_dom) {
-          w.KKTV_GTM_AD.insertAdDom(target_dom, adInfo.place, outerEl);
-        }else {
-          console.log('[KKTV][AdError]: ' + adInfo.note + ' -> target [<' + adInfo.dom + '>] not found');
-        } 
+    ///////////////////////////////////////////////////////////////////////////////////////
+
+      // 每次產生不重複的 div id，避免換頁時版位重複定義
+      adInfo.gamid = adInfo.gamid + '-' + new Date().getTime();
+
+      // 廣告最外層的命名
+      var AdOuterString = 'kktv_slot_outer_' + adInfo.gamid;
+
+      // popup outer div
+      var outerEl = document.createElement('DIV');
+        outerEl.id = AdOuterString;
+        outerEl.className = AdOuterString + ' kktv_popup';
+
+      // define function
+      function closeAction() {
+        outerEl.style.display = 'none';
       }
-      
-      if (!!document.querySelector('#' + AdOuterString)) {
-        w.gtmUtils.removePrevAds('#' + AdOuterString);
-      }
-      
-      kktv_ad_popup_setting(adInfo);
-    
-      w.KKTV_GTM_AD.addSlot(adInfo);
-      
+
+      // popup overlay div
+      var overlayEl = document.createElement('DIV');
+        overlayEl.className = 'kktv_popup_overlay';
+        outerEl.append(overlayEl);
+
+        overlayEl.onclick = closeAction;
+
+      // popup slot div
+      var slotEl = document.createElement('DIV');
+        slotEl.className = 'kktv_popup_slot';
+        outerEl.append(slotEl);
+
+      // popup closeButton
+      var closeBtnEl = document.createElement('DIV');
+        closeBtnEl.className = 'kktv_popup_close';
+        slotEl.append(closeBtnEl);
+
+        var imgEl = document.createElement('IMG');
+          imgEl.src = 'https://sslcode.adgeek.com.tw/public/images/popup_close_button_large.png';
+          closeBtnEl.append(imgEl);
+
+        closeBtnEl.onclick = closeAction;
+
+      // popup gpt div
+      var gptEl = document.createElement('DIV');
+        gptEl.id = adInfo.gamid;
+        slotEl.append(gptEl);
+
+      // 等 adInfo.dom 準備好再插入並定義版位
+      w.KKTV_GTM_AD.addSlot(adInfo, outerEl);
+
     })(window);
     </script>
-    
+
     <style id="kktv_GAM_PreRemove_Mobile_popup_320_480_css">
       .kktv_popup {
         position: fixed;
@@ -89,25 +75,25 @@
         height: 100%;
         z-index: 9999;
       }
-      
+
       .kktv_popup_overlay {
         position: fixed;
         width: 100%;
         height: 100%;
         background: rgba(0, 0, 0, .8);
       }
-      
+
       .kktv_popup_slot {
         position: absolute;
         top: 15%;
       }
-      
+
       .kktv_popup_close {
         position: absolute;
         top: -55px;
         right: -6px;
       }
-      
+
       .kktv_popup_close, .kktv_popup_close img {
         width: 50px;
         height: 50px;

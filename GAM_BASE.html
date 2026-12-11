@@ -1,101 +1,126 @@
 <script id="kktv_GAM_BASE_js">
-    ;'use strict'; 
-    window.gtmUtils.checkGPT();
-    window.googletag = window.googletag || {cmd: []};
-    
-    var GAM = function(options) {
-      
-      var init = function (options) {
-        this.doc = options.doc;
-      }
-      
-      // [定義 insertAdDom 方法]
-      this.insertAdDom = function(target, pos, container) {
-        var methodPos = {
-          append: function(target, pos, container) { target.appendChild(container); },
-          prepend: function(target, pos, container) { target.prepend(container); },
-          after: function(target, pos, container) { target.after(container); },
-          before: function(target, pos, container) { target.before(container); }      
-        };
-        
-        (methodPos[pos] || methodPos.append)(target, pos, container);
-      }
-      
-      
-      // [定義 addSlot 方法]
-      this.addSlot = function(adInfo) {       
-        
-        googletag.cmd.push(function() {
-          var slot = googletag.defineSlot(adInfo.defslot, adInfo.size, adInfo.gamid).addService(googletag.pubads());
-          if (typeof adInfo.mapping === 'object') {  // 如果有使用 mapping 功能
-            var gtSizeMapping = googletag.sizeMapping();
-  
-            adInfo.mapping.forEach(function (mapping, index) {
-              gtSizeMapping.addSize(mapping[0], mapping[1]);
-            });
-  
-            slot.defineSizeMapping(gtSizeMapping.build());  
-          } 
-  
+/**
+ * GTM 觸發條件：DOM Ready（在 GTM_PreSetting 之後）
+ * 建立 window.KKTV_GTM_AD：插入廣告、定義版位、顯示、清除版位。
+ */
+(function (w, d) {
+  'use strict';
+  if (w.KKTV_GTM_AD) return;
+  if (!w.gtmUtils) {
+    if (w.console) console.error('[KKTV] GAM_BASE 需要先執行 GTM_PreSetting');
+    return;
+  }
+
+  var utils = w.gtmUtils;
+  utils.checkGPT();
+  w.googletag = w.googletag || { cmd: [] };
+
+  var GAM = function () {
+    var self = this;
+    var servicesOn = false;    // enableServices 只呼叫一次
+    var displayReady = false;  // 這一頁的 GAM_Display 是否已經執行
+
+    // [定義 insertAdDom 方法]
+    this.insertAdDom = function (target, pos, container) {
+      var methodPos = {
+        append: function () { target.appendChild(container); },
+        prepend: function () { target.prepend(container); },
+        after: function () { target.after(container); },
+        before: function () { target.before(container); }
+      };
+      (methodPos[pos] || methodPos.append)();
+    };
+
+    // 啟用 GPT 服務與 slotRenderEnded 監聽（整個瀏覽期間只做一次）
+    function enableServicesOnce() {
+      if (servicesOn) return;
+      servicesOn = true;
+      var pubads = googletag.pubads();
+      pubads.enableSingleRequest();
+      pubads.collapseEmptyDivs();
+      pubads.addEventListener('slotRenderEnded', function (event) {
+        var adUnit = event.slot.getAdUnitPath();
+        var slotId = event.slot.getSlotElementId();
+        var slotDiv = d.querySelectorAll('.kktv_slot_outer_' + slotId);
+        var isEmpty = event.isEmpty || (event.size && event.size[0] == 1 && event.size[1] == 1);
+        slotDiv.forEach(function (ad) {
+          ad.style.display = isEmpty ? 'none' : 'flex';
         });
-        
-        window.gtmUtils.adsBlock.push(adInfo);
-      }
-      
-      // [定義 display 方法]
-      this.display = function() {
-        
-        googletag.cmd.push(function() {
-          googletag.pubads().enableSingleRequest();
-          googletag.pubads().collapseEmptyDivs();
-          googletag.enableServices();
-        });
-        
-        //display
-        window.gtmUtils.adsBlock.forEach(function (currentAd, index){
-          googletag.cmd.push(function() {
-            googletag.display(currentAd.gamid);
-          });  
-        });
-        
-        googletag.cmd.push(function() {
-          var onSlotRenderEndedListener = function(event) {          
-            var adUnit = event.slot.getAdUnitPath();
-            var slotId = event.slot.getSlotElementId();
-            var slotDiv = document.querySelectorAll('.kktv_slot_outer_' + slotId);
-            console.log(event.slot);
-            console.log(event.size);
-            console.log(adUnit);
-            console.log(event.slot.getSlotId().getId());
-          
-            if (event.isEmpty || (event.size[0] == 1 && event.size[1] == 1)) {
-              //googletag.pubads().refresh([event.slot]);
-              slotDiv.forEach(function(ad) {
-                ad.style.display = 'none';
-                console.log('[KKTV][AdNone] GAM_BASE| Ad Display None: \nAdUnitPath: ' + adUnit + " -> SlotId: " + slotId);
-              });
-            }else {
-              slotDiv.forEach(function(ad) {
-                ad.style.display = 'flex';
-                //console.log('[KKTV][AdDisplay] GAM_BASE|event is empty: \nAdUnitPath: ' + adUnit + " -> SlotId: " + slotId);
-              });            
-            }     
-          }
-          
-          var SREListener = googletag.pubads().addEventListener('slotRenderEnded', onSlotRenderEndedListener);
-            window.gtmUtils.GPTListener.push(onSlotRenderEndedListener);
-        }); 
-      }
-    
-    init.call(this, options);
-    
-      if (window.dataLayer) {
-        window.dataLayer.push({ event: 'onStartAdContainer' });
-        console.log('[KKTV] event push onStartAdContainer');
-      }
+        if (isEmpty) utils.log('[AdNone] Ad Display None: AdUnitPath: ' + adUnit + ' -> SlotId: ' + slotId);
+      });
+      googletag.enableServices();
     }
-  
-    window.KKTV_GTM_AD = new GAM({
-        doc: window.document,
-    });
-  </script>
+
+    // 定義版位，GAM_Display 已執行時直接顯示
+    function defineSlot(adInfo) {
+      googletag.cmd.push(function () {
+        if (!adInfo.outerEl.isConnected) return; // 等待 GPT 載入期間已被清除
+        var slot = googletag.defineSlot(adInfo.defslot, adInfo.size, adInfo.gamid);
+        if (!slot) {
+          utils.log('[AdError]: ' + adInfo.note + ' -> defineSlot 失敗：' + adInfo.gamid);
+          return;
+        }
+        slot.addService(googletag.pubads());
+        if (Array.isArray(adInfo.mapping) && adInfo.mapping.length) { // 如果有使用 mapping 功能
+          var gtSizeMapping = googletag.sizeMapping();
+          adInfo.mapping.forEach(function (mapping) {
+            gtSizeMapping.addSize(mapping[0], mapping[1]);
+          });
+          slot.defineSizeMapping(gtSizeMapping.build());
+        }
+        adInfo.slot = slot;
+        if (displayReady) displaySlot(adInfo);
+      });
+    }
+
+    function displaySlot(adInfo) {
+      if (!adInfo.slot || adInfo.displayed) return;
+      enableServicesOnce();
+      adInfo.displayed = true;
+      googletag.display(adInfo.gamid);
+    }
+
+    // [定義 addSlot 方法]
+    // 版位代碼建立好廣告外框後呼叫：等目標元素準備好 → 插入外框 → 定義版位
+    this.addSlot = function (adInfo, outerEl) {
+      adInfo.outerEl = outerEl;
+      utils.adsBlock.push(adInfo);
+      utils.waitForTarget(adInfo, function (target) {
+        self.insertAdDom(target, adInfo.place, outerEl);
+        utils.log('[insert] ' + adInfo.note + ' -> [<' + adInfo.dom + '>] ' + adInfo.place);
+        defineSlot(adInfo);
+      });
+    };
+
+    // [定義 display 方法] 顯示這一頁已定義的版位；之後才準備好的版位會自己顯示
+    this.display = function () {
+      displayReady = true;
+      googletag.cmd.push(function () {
+        enableServicesOnce();
+        utils.adsBlock.forEach(displaySlot);
+      });
+    };
+
+    // [定義 clear 方法] 換頁時清除這一頁的版位（只清除自己定義的，不影響網站或其他廠商的版位）
+    this.clear = function () {
+      var oldAds = utils.adsBlock.slice();
+      utils.adsBlock.length = 0;
+      displayReady = false;
+      oldAds.forEach(function (adInfo) {
+        if (adInfo.outerEl && adInfo.outerEl.parentNode) adInfo.outerEl.remove();
+      });
+      googletag.cmd.push(function () {
+        var slots = oldAds.map(function (adInfo) { return adInfo.slot; }).filter(Boolean);
+        if (slots.length) googletag.destroySlots(slots);
+      });
+    };
+  };
+
+  w.KKTV_GTM_AD = new GAM();
+
+  // 第一次進入頁面：啟動版位代碼
+  w.dataLayer = w.dataLayer || [];
+  w.dataLayer.push({ event: 'onStartAdContainer' });
+  utils.log('event push onStartAdContainer');
+})(window, document);
+</script>

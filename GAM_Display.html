@@ -1,11 +1,13 @@
 <script id="kktv_GAM_PreRemove_Display_js">
-    ;'use strict';
-    ;(function (w) {
-      /** Display Ads */
-      if (Array.isArray(window.gtmUtils.adsBlock) && window.gtmUtils.adsBlock.length > 0) {  
-        window.KKTV_GTM_AD.display();
-        console.log('[KKTV] Ads Display start');
-      }
-    })(window);
-  
-  </script>
+/**
+ * GTM 觸發條件：onStartAdContainer（在版位代碼之後）
+ * 顯示這一頁已準備好的版位；還在等待目標的版位，準備好後會自己顯示。
+ */
+(function (w) {
+  'use strict';
+  if (w.KKTV_GTM_AD && w.gtmUtils && w.gtmUtils.adsBlock.length > 0) {
+    w.KKTV_GTM_AD.display();
+    w.gtmUtils.log('Ads Display start');
+  }
+})(window);
+</script>
