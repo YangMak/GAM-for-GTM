@@ -1,4 +1,4 @@
-<script id="gtmgam_GAM_PreRemove_Mobile_popup_320_480_js">
+<script id="gga_GAM_PreRemove_Mobile_popup_320_480_js">
     /** GTM 觸發條件：onStartAdContainer */
     (function (w) {
       'use strict';
@@ -19,12 +19,12 @@
       adInfo.gamid = adInfo.gamid + '-' + new Date().getTime();
 
       // 廣告最外層的命名
-      var AdOuterString = 'gtmgam_slot_outer_' + adInfo.gamid;
+      var AdOuterString = 'gga_slot_outer_' + adInfo.gamid;
 
       // popup outer div
       var outerEl = document.createElement('DIV');
         outerEl.id = AdOuterString;
-        outerEl.className = AdOuterString + ' gtmgam_popup';
+        outerEl.className = AdOuterString + ' gga_popup';
 
       // define function
       function closeAction() {
@@ -33,19 +33,19 @@
 
       // popup overlay div
       var overlayEl = document.createElement('DIV');
-        overlayEl.className = 'gtmgam_popup_overlay';
+        overlayEl.className = 'gga_popup_overlay';
         outerEl.append(overlayEl);
 
         overlayEl.onclick = closeAction;
 
       // popup slot div
       var slotEl = document.createElement('DIV');
-        slotEl.className = 'gtmgam_popup_slot';
+        slotEl.className = 'gga_popup_slot';
         outerEl.append(slotEl);
 
       // popup closeButton
       var closeBtnEl = document.createElement('DIV');
-        closeBtnEl.className = 'gtmgam_popup_close';
+        closeBtnEl.className = 'gga_popup_close';
         slotEl.append(closeBtnEl);
 
         var imgEl = document.createElement('IMG');
@@ -60,13 +60,13 @@
         slotEl.append(gptEl);
 
       // 等 adInfo.dom 準備好再插入並定義版位
-      w.GTMGAM_AD.addSlot(adInfo, outerEl);
+      w.GGA.addSlot(adInfo, outerEl);
 
     })(window);
     </script>
 
-    <style id="gtmgam_GAM_PreRemove_Mobile_popup_320_480_css">
-      .gtmgam_popup {
+    <style id="gga_GAM_PreRemove_Mobile_popup_320_480_css">
+      .gga_popup {
         position: fixed;
         display: none;
         justify-content: space-around;
@@ -76,25 +76,25 @@
         z-index: 9999;
       }
 
-      .gtmgam_popup_overlay {
+      .gga_popup_overlay {
         position: fixed;
         width: 100%;
         height: 100%;
         background: rgba(0, 0, 0, .8);
       }
 
-      .gtmgam_popup_slot {
+      .gga_popup_slot {
         position: absolute;
         top: 15%;
       }
 
-      .gtmgam_popup_close {
+      .gga_popup_close {
         position: absolute;
         top: -55px;
         right: -6px;
       }
 
-      .gtmgam_popup_close, .gtmgam_popup_close img {
+      .gga_popup_close, .gga_popup_close img {
         width: 50px;
         height: 50px;
       }

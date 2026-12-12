@@ -1,17 +1,17 @@
-<script id="gtmgam_GAM_BASE_js">
+<script id="gga_GAM_BASE_js">
 /**
  * GTM 觸發條件：DOM Ready（在 GTM_PreSetting 之後）
- * 建立 window.GTMGAM_AD：插入廣告、定義版位、顯示、清除版位。
+ * 建立 window.GGA：插入廣告、定義版位、顯示、清除版位。
  */
 (function (w, d) {
   'use strict';
-  if (w.GTMGAM_AD) return;
-  if (!w.gtmUtils) {
-    if (w.console) console.error('[GTMGAM] GAM_BASE 需要先執行 GTM_PreSetting');
+  if (w.GGA) return;
+  if (!w.ggaUtils) {
+    if (w.console) console.error('[GGA] GAM_BASE 需要先執行 GTM_PreSetting');
     return;
   }
 
-  var utils = w.gtmUtils;
+  var utils = w.ggaUtils;
   utils.checkGPT();
   w.googletag = w.googletag || { cmd: [] };
 
@@ -41,7 +41,7 @@
       pubads.addEventListener('slotRenderEnded', function (event) {
         var adUnit = event.slot.getAdUnitPath();
         var slotId = event.slot.getSlotElementId();
-        var slotDiv = d.querySelectorAll('.gtmgam_slot_outer_' + slotId);
+        var slotDiv = d.querySelectorAll('.gga_slot_outer_' + slotId);
         var isEmpty = event.isEmpty || (event.size && event.size[0] == 1 && event.size[1] == 1);
         slotDiv.forEach(function (ad) {
           ad.style.display = isEmpty ? 'none' : 'flex';
@@ -116,7 +116,7 @@
     };
   };
 
-  w.GTMGAM_AD = new GAM();
+  w.GGA = new GAM();
 
   // 第一次進入頁面：啟動版位代碼
   w.dataLayer = w.dataLayer || [];

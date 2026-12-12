@@ -1,11 +1,11 @@
-<script id="gtmgam_GAM_PreRemove_Middleware_js">
+<script id="gga_GAM_PreRemove_Middleware_js">
 /**
  * GTM 觸發條件：記錄變更（History Change）
  * 網址路徑真的變了才清除舊廣告並重新啟動版位代碼；只有 #錨點 變動時不做任何事。
  */
 (function (w, d) {
   'use strict';
-  var utils = w.gtmUtils, ad = w.GTMGAM_AD;
+  var utils = w.ggaUtils, ad = w.GGA;
   if (!utils || !ad) return;
 
   if (!utils.isNewPage()) {
@@ -25,7 +25,7 @@
 
   /** 移除 dom 裡相關的廣告元素 */
   var reSelectors = [
-    '[id*="gtmgam_GAM_PreRemove"]', '[id*="gtmgam_slot_outer_"]',
+    '[id*="gga_GAM_PreRemove"]', '[id*="gga_slot_outer_"]',
     '#TenMax_fix_bottom'
   ];
   utils.removePrevAds(reSelectors.join(', '));

@@ -1,4 +1,4 @@
-<script id="gtmgam_GAM_PreRemove_Mobile_Anchor_320_50_js">
+<script id="gga_GAM_PreRemove_Mobile_Anchor_320_50_js">
     /** GTM 觸發條件：onStartAdContainer */
     (function (w) {
       'use strict';
@@ -20,21 +20,21 @@
       adInfo.gamid = adInfo.gamid + '-' + new Date().getTime();
 
       // 廣告最外層的命名
-      var AdOuterString = 'gtmgam_slot_outer_' + adInfo.gamid;
+      var AdOuterString = 'gga_slot_outer_' + adInfo.gamid;
 
       // anchor outer div
       var outerEl = document.createElement('DIV');
         outerEl.id = AdOuterString;
-        outerEl.className = AdOuterString + ' gtmgam_author';
+        outerEl.className = AdOuterString + ' gga_author';
 
       // anchor slot div
       var slotEl = document.createElement('DIV');
-        slotEl.className = 'gtmgam_author_slot';
+        slotEl.className = 'gga_author_slot';
         outerEl.append(slotEl);
 
       // anchor closeButton
       var closeBtnEl = document.createElement('DIV');
-        closeBtnEl.className = 'gtmgam_author_close';
+        closeBtnEl.className = 'gga_author_close';
         slotEl.append(closeBtnEl);
 
         var imgEl = document.createElement('IMG');
@@ -52,13 +52,13 @@
         slotEl.append(gptEl);
 
       // 等 adInfo.dom 準備好再插入並定義版位
-      w.GTMGAM_AD.addSlot(adInfo, outerEl);
+      w.GGA.addSlot(adInfo, outerEl);
 
     })(window);
     </script>
 
-    <style id="gtmgam_GAM_PreRemove_Mobile_Anchor_320_50_css">
-      .gtmgam_author {
+    <style id="gga_GAM_PreRemove_Mobile_Anchor_320_50_css">
+      .gga_author {
         position: fixed;
         display: none;
         bottom: 0;
@@ -67,17 +67,17 @@
         z-index: 999;
       }
 
-      .gtmgam_author_slot {
+      .gga_author_slot {
         position: relative;
       }
 
-      .gtmgam_author_close {
+      .gga_author_close {
         position: absolute;
         top: -17px;
         left: -20px;
       }
 
-      .gtmgam_author_close, .gtmgam_author_close img {
+      .gga_author_close, .gga_author_close img {
         width: 50px;
         height: 50px;
       }
