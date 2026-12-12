@@ -25,21 +25,24 @@
       // anchor outer div
       var outerEl = document.createElement('DIV');
         outerEl.id = AdOuterString;
-        outerEl.className = AdOuterString + ' gga_author';
+        outerEl.className = AdOuterString + ' gga_anchor';
 
       // anchor slot div
       var slotEl = document.createElement('DIV');
-        slotEl.className = 'gga_author_slot';
+        slotEl.className = 'gga_anchor_slot';
         outerEl.append(slotEl);
 
       // anchor closeButton
       var closeBtnEl = document.createElement('DIV');
-        closeBtnEl.className = 'gga_author_close';
+        closeBtnEl.className = 'gga_anchor_close';
         slotEl.append(closeBtnEl);
 
-        var imgEl = document.createElement('IMG');
-          imgEl.src = 'https://sslcode.adgeek.com.tw/public/images/popad_close_button.png';
-          closeBtnEl.append(imgEl);
+        // 關閉按鈕的 X 直接用 SVG 畫，不依賴外部圖片
+        closeBtnEl.innerHTML =
+          '<svg viewBox="0 0 50 50" width="50" height="50" aria-hidden="true">' +
+            '<circle cx="25" cy="25" r="22" fill="rgba(0,0,0,.7)" stroke="#fff" stroke-width="2"/>' +
+            '<path d="M17 17L33 33M33 17L17 33" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>' +
+          '</svg>';
 
         // close btn onclick event
         closeBtnEl.onclick = function() {
@@ -58,27 +61,30 @@
     </script>
 
     <style id="gga_GAM_PreRemove_Mobile_Anchor_320_50_css">
-      .gga_author {
+      .gga_anchor {
         position: fixed;
         display: none;
         bottom: 0;
+        left: 0;
         width: 100%;
         justify-content: space-around;
         z-index: 999;
       }
 
-      .gga_author_slot {
+      .gga_anchor_slot {
         position: relative;
       }
 
-      .gga_author_close {
+      .gga_anchor_close {
         position: absolute;
         top: -17px;
         left: -20px;
       }
 
-      .gga_author_close, .gga_author_close img {
+      .gga_anchor_close, .gga_anchor_close svg {
+        display: block;
         width: 50px;
         height: 50px;
+        cursor: pointer;
       }
     </style>
