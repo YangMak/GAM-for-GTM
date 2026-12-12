@@ -1,12 +1,12 @@
-<script id="kktv_GAM_PreRemove_Display_js">
+<script id="gtmgam_GAM_PreRemove_Display_js">
 /**
  * GTM 觸發條件：onStartAdContainer（在版位代碼之後）
  * 顯示這一頁已準備好的版位；還在等待目標的版位，準備好後會自己顯示。
  */
 (function (w) {
   'use strict';
-  if (w.KKTV_GTM_AD && w.gtmUtils && w.gtmUtils.adsBlock.length > 0) {
-    w.KKTV_GTM_AD.display();
+  if (w.GTMGAM_AD && w.gtmUtils && w.gtmUtils.adsBlock.length > 0) {
+    w.GTMGAM_AD.display();
     w.gtmUtils.log('Ads Display start');
   }
 })(window);

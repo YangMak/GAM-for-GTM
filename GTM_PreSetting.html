@@ -1,4 +1,4 @@
-<script id="kktv_GTM_PreSetting_js">
+<script id="gtmgam_GTM_PreSetting_js">
 /**
  * GTM 觸發條件：DOM Ready（第一個執行）
  * 建立 window.gtmUtils：載入 GPT、判斷是否真的換頁、等待版位的目標元素換新。
@@ -7,7 +7,7 @@
   'use strict';
   if (w.gtmUtils) return;
 
-  var KKTVUtils = function KKTVUtils() {
+  var GtmGamUtils = function GtmGamUtils() {
     var self = this;
 
     /** 設定 */
@@ -16,7 +16,7 @@
 
     this.log = function (msg) {
       if (typeof w.__gamDebug === 'function') w.__gamDebug(msg);
-      if (self.debug && w.console) console.log('[KKTV] ' + msg);
+      if (self.debug && w.console) console.log('[GTMGAM] ' + msg);
     };
 
     /** init GPT if not exist */
@@ -74,7 +74,7 @@
     };
 
     /** 判斷 DOM 變動是不是廣告自己造成的 */
-    var AD_SELECTOR = '[id^="kktv_slot_outer_"]';
+    var AD_SELECTOR = '[id^="gtmgam_slot_outer_"]';
     function isAdNode(node) {
       var el = node && (node.nodeType === 1 ? node : node.parentNode);
       return !!(el && el.closest && el.closest(AD_SELECTOR));
@@ -150,6 +150,6 @@
     };
   };
 
-  w.gtmUtils = new KKTVUtils();
+  w.gtmUtils = new GtmGamUtils();
 })(window, document);
 </script>
