@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GGA 測試頁 A：模擬 GTM + 真的 GPT</title>
+<link rel="stylesheet" href="shared/site.css">
+<script src="shared/site.js"></script>
+<script>
+/**
+ * 模擬 GTM：讀取 repo 裡的 7 段代碼，照 GTM 的觸發條件與優先順序執行。
+ * 觸發條件與 test/README.md 的 GTM 設定表相同。
+ */
+(function (w, d) {
+  'use strict';
+
+  var TAG_FILES = {
+    GTM_PreSetting: '../GTM_PreSetting.html',
+    GAM_BASE: '../GAM_BASE.html',
+    GAM_Middleware: '../GAM_Middleware.html',
+    banner: '../Ad_container/banner.html',
+    Anchor: '../Ad_container/Anchor.html',
+    popup: '../Ad_container/popup.html',
+    GAM_Display: '../GAM_Display.html'
+  };
+  // 觸發條件 → [代碼, 優先順序]；數字大的先執行
+  var TRIGGERS = {
+    'gtm.dom': [['GTM_PreSetting', 100], ['GAM_BASE', 90]],
+    'gtm.historyChange-v2': [['GAM_Middleware', 0]],
+    'onStartAdContainer': [['banner', 50], ['Anchor', 50], ['popup', 50], ['GAM_Display', 0]]
+  };
+  var GOOGLE_TEST_UNIT = '/6355419/Travel/Europe/France/Paris';
+
+  var params = new URLSearchParams(location.search);
+  var settings = {
+    ads: params.get('ads') === 'own' ? 'own' : 'google',
+    dom: params.get('dom') === 'main' ? 'main' : 'article'
+  };
+  var sim = w.__sim = { settings: settings, loaded: false, error: null, tags: {}, stopped: false };
+
+  // 依設定調整代碼文字（只影響這次執行，原檔不會被修改）
+  function prepare(name, text) {
+    if (settings.ads === 'google') {
+      text = text.replace(/defslot:\s*'[^']*'/g, "defslot: '" + GOOGLE_TEST_UNIT + "'");
+    }
+    if (name === 'banner' && settings.dom === 'article') {
+      text = text.replace("dom: 'main',", "dom: '.article-body',");
+    }
+    return text;
+  }
+
+  // 像 GTM 的自訂 HTML 代碼一樣，把代碼裡的 <script>、<style> 加到 <body> 最後
+  function runTag(name) {
+    GGATest.log('GTM', '執行代碼：' + name);
+    var tpl = d.createElement('div');
+    tpl.innerHTML = sim.tags[name];
+    Array.prototype.slice.call(tpl.childNodes).forEach(function (node) {
+      if (node.nodeType !== 1) return;
+      if (node.tagName === 'SCRIPT') {
+        var s = d.createElement('script');
+        if (node.id) s.id = node.id;
+        s.text = node.text;
+        d.body.appendChild(s);
+      } else {
+        d.body.appendChild(node);
+      }
+    });
+  }
+
+  // dataLayer 佇列：代碼執行中推送的事件，等目前事件處理完再處理（和 GTM 相同）
+  var queue = [], busy = false, recent = [];
+  function handle(evt) {
+    var now = Date.now();
+    recent = recent.filter(function (t) { return now - t < 3000; });
+    recent.push(now);
+    if (recent.length > 30) {
+      sim.stopped = true;
+      GGATest.log('錯誤', '3 秒內超過 30 個事件，疑似無限循環，模擬 GTM 已停止');
+      return;
+    }
+    (TRIGGERS[evt] || []).slice()
+      .sort(function (a, b) { return b[1] - a[1]; })
+      .forEach(function (t) { runTag(t[0]); });
+  }
+  function drain() {
+    if (busy || !sim.loaded) return;
+    busy = true;
+    while (queue.length && !sim.stopped) handle(queue.shift());
+    busy = false;
+  }
+
+  w.dataLayer = w.dataLayer || [];
+  var origPush = w.dataLayer.push.bind(w.dataLayer);
+  w.dataLayer.push = function (o) {
+    var r = origPush(o);
+    if (o && o.event && !sim.stopped) { queue.push(o.event); drain(); }
+    return r;
+  };
+
+  // 「記錄變更」：GTM 在 pushState、replaceState、popstate、#錨點變動時觸發。
+  // 點 #錨點 時瀏覽器會同時發出 popstate 和 hashchange，網址沒變的第二次不再觸發（和 GTM 相同）。
+  var lastUrl = location.href;
+  function historyChange(always) {
+    if (!always && location.href === lastUrl) return;
+    lastUrl = location.href;
+    w.dataLayer.push({ event: 'gtm.historyChange-v2' });
+  }
+  ['pushState', 'replaceState'].forEach(function (fn) {
+    var orig = history[fn];
+    history[fn] = function () {
+      var r = orig.apply(this, arguments);
+      historyChange(true);
+      return r;
+    };
+  });
+  w.addEventListener('popstate', function () { historyChange(false); });
+  w.addEventListener('hashchange', function () { historyChange(false); });
+
+  w.dataLayer.push({ event: 'gtm.js' });
+
+  // 讀取 7 段代碼；讀完而且 DOM 已就緒才推送 gtm.dom
+  var domReady = new Promise(function (resolve) {
+    if (d.readyState !== 'loading') resolve();
+    else d.addEventListener('DOMContentLoaded', resolve);
+  });
+  var names = Object.keys(TAG_FILES);
+  Promise.all(names.map(function (n) {
+    return fetch(TAG_FILES[n], { cache: 'no-store' }).then(function (res) {
+      if (!res.ok) throw new Error(TAG_FILES[n] + ' 讀取失敗（HTTP ' + res.status + '）');
+      return res.text();
+    });
+  })).then(function (texts) {
+    names.forEach(function (n, i) { sim.tags[n] = prepare(n, texts[i]); });
+    return domReady;
+  }).then(function () {
+    sim.loaded = true;
+    GGATest.log('GTM', '已讀取 7 段代碼，開始模擬 GTM');
+    queue = queue.filter(function (e) { return e !== 'gtm.historyChange-v2'; }); // 載入前的換網址不算
+    drain();
+    w.dataLayer.push({ event: 'gtm.dom' });
+    if (d.readyState === 'complete') w.dataLayer.push({ event: 'gtm.load' });
+    else w.addEventListener('load', function () { w.dataLayer.push({ event: 'gtm.load' }); });
+  }).catch(function (e) {
+    sim.error = String(e && e.message || e);
+    GGATest.log('錯誤', sim.error);
+  });
+})(window, document);
+</script>
+</head>
+<body>
+<script>
+(function () {
+  var s = window.__sim.settings;
+  function radio(name, value, label) {
+    return '<label><input type="radio" name="' + name + '" value="' + value + '"' + (s[name] === value ? ' checked' : '') + '> ' + label + '</label>';
+  }
+  GGATest.mount({
+    title: '測試頁 A：模擬 GTM + 真的 GPT',
+    subtitle: '照 GTM 的觸發順序執行 repo 裡的 7 段代碼，只驗證代碼本身。GTM 設定的問題請用測試頁 B 檢查。',
+    settingsHtml:
+      '<div class="row"><b>廣告來源</b>' + radio('ads', 'google', 'Google 公開測試版位') + radio('ads', 'own', '原檔的 defslot') + '</div>' +
+      '<div class="row"><b>banner 的 dom</b>' + radio('dom', 'article', "'.article-body'（建議）") + radio('dom', 'main', "'main'（原檔）") + '</div>' +
+      '<p class="sub">切換設定會重新載入頁面。只影響這次執行，原檔不會被修改。</p>',
+    sourceStatus: function () {
+      var sim = window.__sim;
+      if (sim.error) return { cls: 'bad', text: '讀取代碼失敗' };
+      if (sim.stopped) return { cls: 'bad', text: '模擬 GTM 已停止（疑似無限循環）' };
+      return sim.loaded ? { cls: 'ok', text: '模擬 GTM：已讀取 7 段代碼' } : { cls: 'wait', text: '讀取代碼中…' };
+    },
+    notices: function () {
+      var sim = window.__sim, out = [];
+      if (sim.error) {
+        out.push({ bad: true, html: '讀取代碼失敗：' + sim.error.replace(/</g, '&lt;') +
+          '<br>請在 repo 資料夾執行 <code>npx serve</code> 或 <code>python3 -m http.server</code>，再用 http://localhost 開啟這一頁。直接雙擊 HTML 檔無法讀取代碼。' });
+      }
+      if (sim.settings.ads === 'google') {
+        out.push({ html: 'Google 公開測試版位一定會回傳 300×250 的測試廣告；anchor（320×50、320×100）可能回傳空廣告，外框會被隱藏，這是正常的。' });
+      }
+      return out;
+    }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#gga-test input[type=radio]'), function (el) {
+    el.addEventListener('change', function () {
+      var params = new URLSearchParams(location.search);
+      params.set(el.name, el.value);
+      params.delete('p');
+      location.search = params.toString();
+    });
+  });
+})();
+</script>
+</body>
+</html>

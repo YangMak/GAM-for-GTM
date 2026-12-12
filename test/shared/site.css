@@ -1,0 +1,44 @@
+/* 測試頁共用樣式：左邊是仿 Next.js 的新聞網站，右邊是固定的檢查面板 */
+body { margin: 0; padding-right: min(460px, 48vw); font: 16px/1.6 system-ui, "Noto Sans TC", sans-serif; background: #fff; color: #121212; }
+
+/* ---------- 仿 Next.js 網站 ---------- */
+#__next { max-width: 640px; padding: 16px 16px 200px; margin: 0 auto; }
+.site-header { font-weight: 700; font-size: 20px; border-bottom: 3px solid #121212; padding-bottom: 8px; }
+main { padding: 8px 0; min-height: 160px; }
+main h1 { font-size: 24px; margin: 12px 0 4px; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.site-nav a { display: inline-block; padding: 8px 14px; background: #121212; color: #fff; text-decoration: none; border-radius: 4px; font-size: 14px; }
+.site-nav a.alt { background: #fff; color: #121212; border: 1px solid #121212; }
+#comments { margin-top: 900px; padding: 16px; background: #f3f3f3; border-radius: 6px; }
+.skeleton-box { color: #888; background: #f1f1f1; padding: 60px 12px; border-radius: 6px; }
+
+/* ---------- 檢查面板 ---------- */
+#gga-test { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 48vw); overflow-y: auto; z-index: 100000;
+  background: #f7f8fa; border-left: 1px solid #d5d9e0; font-size: 13px; line-height: 1.5; color: #1d2129; }
+#gga-test section { padding: 10px 14px; border-bottom: 1px solid #e2e5ea; }
+#gga-test h2 { font-size: 16px; margin: 0 0 2px; }
+#gga-test h3 { font-size: 13px; margin: 0 0 6px; color: #0b1f4b; }
+#gga-test .sub { color: #5b6270; margin: 0; }
+#gga-test button { font: inherit; padding: 6px 10px; border: 1px solid #0b1f4b; background: #0b1f4b; color: #fff; border-radius: 4px; cursor: pointer; }
+#gga-test button.alt { background: #fff; color: #0b1f4b; }
+#gga-test button:focus-visible, #gga-test input:focus-visible { outline: 3px solid #e0115f; outline-offset: 1px; }
+#gga-test .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+#gga-test label { cursor: pointer; }
+#gga-test input[type=text] { font: inherit; padding: 5px 8px; border: 1px solid #b9bfca; border-radius: 4px; width: 150px; }
+#gga-test table { width: 100%; border-collapse: collapse; }
+#gga-test td, #gga-test th { text-align: left; padding: 3px 4px; border-bottom: 1px solid #e2e5ea; vertical-align: top; word-break: break-all; }
+#gga-test th { color: #5b6270; font-weight: 600; }
+#gga-test .ok { color: #137333; font-weight: 600; }
+#gga-test .bad { color: #c5221f; font-weight: 600; }
+#gga-test .wait { color: #9a6700; font-weight: 600; }
+#gga-test .notice { background: #fff4e5; border: 1px solid #f0c36d; border-radius: 4px; padding: 6px 8px; margin: 6px 0 0; }
+#gga-test .notice.bad { background: #fce8e6; border-color: #f28b82; font-weight: 400; color: #1d2129; }
+#gga-log { max-height: 360px; overflow-y: auto; background: #fff; border: 1px solid #e2e5ea; border-radius: 4px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+#gga-log div { padding: 1px 6px; border-bottom: 1px solid #f1f2f4; white-space: pre-wrap; word-break: break-all; }
+#gga-log .src { display: inline-block; min-width: 4.5em; font-weight: 700; }
+#gga-log .GTM .src { color: #1a73e8; }
+#gga-log .GGA .src { color: #0b1f4b; }
+#gga-log .GPT .src { color: #137333; }
+#gga-log .頁面 .src { color: #8430ce; }
+#gga-log .錯誤, #gga-log .警告 { background: #fce8e6; }
+#gga-log .錯誤 .src, #gga-log .警告 .src { color: #c5221f; }

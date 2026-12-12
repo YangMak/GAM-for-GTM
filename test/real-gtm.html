@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GGA 測試頁 B：真的 GTM + 真的 GPT</title>
+<link rel="stylesheet" href="shared/site.css">
+<script src="shared/site.js"></script>
+<script>
+/**
+ * 載入真的 GTM 容器。這一頁本身不執行任何廣告代碼，全部交給 GTM。
+ *
+ * 容器 ID 只從下面這一行讀取，頁面上和網址都不能更改，
+ * 避免有人用 ?gtm= 之類的連結，讓這個測試頁載入來源不明的 GTM。
+ */
+var GTM_ID = 'GTM-PXRJD4BW'; // ← 改成你的 GTM 容器 ID
+
+(function (w, d) {
+  'use strict';
+  var id = String(GTM_ID).trim().toUpperCase();
+  var placeholder = id === 'GTM-XXXXXXX';
+  var valid = !placeholder && /^GTM-[A-Z0-9]+$/.test(id);
+  var gtm = w.__gtm = { id: id, status: placeholder ? 'placeholder' : valid ? 'loading' : 'invalid' };
+  if (!valid) return;
+
+  // GTM 官方安裝代碼（head 部分）
+  w.dataLayer = w.dataLayer || [];
+  w.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+  var j = d.createElement('script');
+  j.async = true;
+  j.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(id);
+  j.onload = function () {
+    var found = w.google_tag_manager && w.google_tag_manager[id];
+    gtm.status = found ? 'ok' : 'notfound';
+    GGATest.log(found ? 'GTM' : '錯誤', found ? 'GTM 容器 ' + id + ' 已載入' : 'gtm.js 有回應，但找不到容器 ' + id);
+  };
+  j.onerror = function () {
+    gtm.status = 'error';
+    GGATest.log('錯誤', 'gtm.js 載入失敗（被廣告封鎖器擋掉、網路問題，或容器 ID 不存在／沒有發布）');
+  };
+  d.head.appendChild(j);
+})(window, document);
+</script>
+</head>
+<body>
+<script>
+(function () {
+  var g = window.__gtm, T0 = Date.now();
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  GGATest.mount({
+    title: '測試頁 B：真的 GTM + 真的 GPT',
+    subtitle: '載入你的 GTM 容器，廣告代碼全部由 GTM 執行，驗證 GTM 裡的代碼與觸發條件設定。設定步驟見 test/README.md。',
+    settingsHtml:
+      '<div class="row"><b>GTM 容器</b>' + esc(g.id) + '</div>' +
+      '<p class="sub">容器 ID 寫在 real-gtm.html 開頭的 GTM_ID，頁面上和網址都不能更改。用 GTM 的「預覽」模式時，請從 Tag Assistant 開啟這一頁的網址。</p>',
+    sourceStatus: function () {
+      return {
+        placeholder: { cls: 'bad', text: '還沒設定 GTM 容器 ID' },
+        invalid: { cls: 'bad', text: 'GTM 容器 ID 格式不對：' + g.id },
+        loading: { cls: 'wait', text: 'GTM 容器 ' + g.id + ' 載入中…' },
+        ok: { cls: 'ok', text: 'GTM 容器 ' + g.id + ' 已載入' },
+        notfound: { cls: 'bad', text: '找不到 GTM 容器 ' + g.id },
+        error: { cls: 'bad', text: 'gtm.js 載入失敗' }
+      }[g.status];
+    },
+    notices: function () {
+      var out = [], waited = Date.now() - T0 > 8000;
+      if (g.status === 'placeholder' || g.status === 'invalid') {
+        out.push({ bad: true, html: '請把 real-gtm.html 開頭的 <code>GTM_ID</code> 改成你的容器 ID（格式 GTM-XXXXXXX），存檔後重新整理這一頁。' });
+      }
+      if (g.status === 'error' || g.status === 'notfound') {
+        out.push({ bad: true, html: 'GTM 沒有載入成功。請確認：容器 ID 正確、容器已發布（或用 Tag Assistant 的預覽模式開啟）、瀏覽器沒有開廣告封鎖器。' });
+      }
+      if (g.status === 'ok' && waited) {
+        if (!window.ggaUtils) out.push({ bad: true, html: 'GTM_PreSetting 沒有執行：確認 GTM 裡有這段代碼，觸發條件是「DOM 已就緒」，而且已發布或在預覽模式。' });
+        else if (!window.GGA) out.push({ bad: true, html: 'GAM_BASE 沒有執行：確認觸發條件是「DOM 已就緒」，優先順序比 GTM_PreSetting 低（例如 90 對 100）。' });
+        else if (!document.querySelector('[id^="gga_slot_outer_"]')) out.push({ bad: true, html: '沒有任何廣告外框：確認三個版位代碼的觸發條件是自訂事件 <code>onStartAdContainer</code>（大小寫要一致）。' });
+      }
+      return out;
+    }
+  });
+})();
+</script>
+</body>
+</html>
