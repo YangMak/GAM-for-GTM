@@ -36,15 +36,24 @@
       if (servicesOn) return;
       servicesOn = true;
       var pubads = googletag.pubads();
-      pubads.enableSingleRequest();
+      // 單一請求（SRA）：新版 GPT 用 setConfig 設定，enableSingleRequest 已被標示為過時
+      if (typeof googletag.setConfig === 'function') googletag.setConfig({ singleRequest: true });
+      else pubads.enableSingleRequest();
       pubads.collapseEmptyDivs();
       pubads.addEventListener('slotRenderEnded', function (event) {
         var adUnit = event.slot.getAdUnitPath();
         var slotId = event.slot.getSlotElementId();
         var slotDiv = d.querySelectorAll('.gga_slot_outer_' + slotId);
         var isEmpty = event.isEmpty || (event.size && event.size[0] == 1 && event.size[1] == 1);
+        // 外框一開始是 visibility: hidden（保留在版面上，GPT 才量得到廣告位置）
+        // 有廣告就顯示；空廣告就用 display: none 收合，不佔空間
         slotDiv.forEach(function (ad) {
-          ad.style.display = isEmpty ? 'none' : 'flex';
+          if (isEmpty) {
+            ad.style.display = 'none';
+          } else {
+            ad.style.display = 'flex';
+            ad.style.visibility = 'visible';
+          }
         });
         if (isEmpty) utils.log('[AdNone] Ad Display None: AdUnitPath: ' + adUnit + ' -> SlotId: ' + slotId);
       });

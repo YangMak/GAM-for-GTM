@@ -228,7 +228,7 @@
     // ---- 廣告外框 ----
     $('#gga-outers').innerHTML = '<tr><th>類型</th><th>顯示</th><th>廣告 div id</th><th>iframe</th></tr>' + (outers.length ? outers.map(function (el) {
       var id = el.id.replace('gga_slot_outer_', '');
-      var ev = state.slotEvents[id], ifr = iframeInfo(el), shown = getComputedStyle(el).display !== 'none';
+      var ev = state.slotEvents[id], ifr = iframeInfo(el), cs = getComputedStyle(el), shown = cs.display !== 'none' && cs.visibility !== 'hidden';
       var st = ifr ? cell('ok', '有 ' + ifr) :
         ev && typeof ev === 'object' && ev.empty ? cell('wait', '空廣告（外框已隱藏）') :
         ev ? cell('wait', ev === 'requested' ? '已送出請求' : '已收到回應') : cell('wait', '等待中');

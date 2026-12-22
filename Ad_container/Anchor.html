@@ -63,7 +63,8 @@
     <style id="gga_GAM_PreRemove_Mobile_Anchor_320_50_css">
       .gga_anchor {
         position: fixed;
-        display: none;
+        display: flex;
+        visibility: hidden; /* 等廣告回來才顯示；不用 display: none，GPT 才量得到廣告位置 */
         bottom: 0;
         left: 0;
         width: 100%;

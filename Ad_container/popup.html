@@ -71,7 +71,8 @@
     <style id="gga_GAM_PreRemove_Mobile_popup_320_480_css">
       .gga_popup {
         position: fixed;
-        display: none;
+        display: flex;
+        visibility: hidden; /* 等廣告回來才顯示；不用 display: none，GPT 才量得到廣告位置 */
         justify-content: space-around;
         top: 0;
         left: 0;
