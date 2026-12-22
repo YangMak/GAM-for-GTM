@@ -36,10 +36,14 @@
       if (servicesOn) return;
       servicesOn = true;
       var pubads = googletag.pubads();
-      // 單一請求（SRA）：新版 GPT 用 setConfig 設定，enableSingleRequest 已被標示為過時
-      if (typeof googletag.setConfig === 'function') googletag.setConfig({ singleRequest: true });
-      else pubads.enableSingleRequest();
-      pubads.collapseEmptyDivs();
+      // 單一請求（SRA）與空廣告收合：新版 GPT 用 setConfig 設定，
+      // enableSingleRequest、collapseEmptyDivs 已被標示為過時；舊版 GPT 才退回舊寫法
+      if (typeof googletag.setConfig === 'function') {
+        googletag.setConfig({ singleRequest: true, collapseDiv: 'ON_NO_FILL' });
+      } else {
+        pubads.enableSingleRequest();
+        pubads.collapseEmptyDivs();
+      }
       pubads.addEventListener('slotRenderEnded', function (event) {
         var adUnit = event.slot.getAdUnitPath();
         var slotId = event.slot.getSlotElementId();
